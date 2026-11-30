@@ -2,7 +2,7 @@
 
 Patches that make **Temple Run: Oz 1.7.0** (`com.disney.TempleRunOz.goo`) install and
 run correctly on modern Android — verified on Android 14 / SDK 34 — plus a working
-"HUD framing" fix, a "Lands of Oz" on/off switch and a coin/gem wallet.
+"HUD framing" fix and a "Lands of Oz" on/off switch.
 
 **This repository contains no game data.** It is a build script plus IL/smali patch
 tools: you point it at your own copy of `Temple-Run-v1-7-0.apk` and it produces a
@@ -38,7 +38,7 @@ If `dotnet restore` complains `NU1100 / no sources found`, the bundled `NuGet.co
 already pins nuget.org for you — that file exists precisely because some machines ship
 with zero package sources configured.
 
-## The 13 patches
+## The 12 patches
 
 | # | Where | Patch |
 |---|---|---|
@@ -54,7 +54,6 @@ with zero package sources configured.
 | 10 | `Assembly-CSharp.dll` | top safe-area inset for top-anchored UI |
 | 11 | `Assembly-CSharp.dll` | "Lands of Oz" cannot be entered + in-game toggle |
 | 12 | `Assembly-CSharp.dll` | power-up/achievement banner and pickup name actually hide |
-| 13 | `Assembly-CSharp.dll` | wallet: 999,999 coins + 1,000 gems |
 
 ### 2. Apache HTTP legacy library
 For `targetSdk >= 28` Android removes Apache HTTP from the boot classpath. The bundled
@@ -186,24 +185,6 @@ different object. `ShowText(false)` lerps it to `y = 300`, but its shown positio
 `y = 100`, so it only travelled ~200 units and parked just above the HUD — still
 readable, and every new pickup re-wrote it. Hidden target 300 → **1200**.
 
-### 13. Wallet
-The save (`stats.sav`) is JSON produced by `MiniJSON.Json.Serialize` after going through
-`SaveLoad.Save`, which wraps the payload — hand-editing risks tripping its integrity
-handling. So the balance is set inside the game: both **instance** constructors of
-`PlayerStats` end with
-
-```csharp
-coinCount = 999999;            // coins
-specialCurrencyCount = 1000;   // gems — the game's internal name for gems
-```
-
-One ctor runs for a fresh profile, the other when the save is loaded, so the wallet is
-re-applied on every profile load. `stats.sav` itself is never modified.
-
-(`MethodDefinition.IsConstructor` is true for `.cctor` too; that one has no `this`, so
-it has to be excluded or the static initializer gets invalid IL. This repository hit
-that bug and the audit below is how it was caught.)
-
 ## How this was verified
 
 - **Instruction-level diff** of every method in `Assembly-CSharp.dll` and
@@ -219,7 +200,7 @@ that bug and the audit below is how it was caught.)
   differences only; smali instructions compare equal).
 - **Runtime**: installed and played on a Xiaomi 24117RN76G, Android 14 / SDK 34 —
   install without `--bypass-low-target-sdk-block`, gameplay, saves, pause/resume,
-  fullscreen, the lands toggle, banner/pickup-name hide, and the wallet.
+  fullscreen, the lands toggle, and banner/pickup-name hide.
 
 ## Compatibility
 
@@ -241,8 +222,6 @@ The mod options are constants near the top of `tools/patch-assembly-csharp/Progr
 ```csharp
 const int   DesignWidth = 660;    // UI fit-width reference (+3 % margin)
 const float TopInset    = 100f;   // top safe-area inset in px (104 px notch band here)
-const int   GrantCoins  = 999999;
-const int   GrantGems   = 1000;
 ```
 
 The 100 px inset is tuned to this panel; on a notchless phone the top HUD would simply

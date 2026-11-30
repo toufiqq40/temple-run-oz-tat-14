@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Nothing copyrighted is included in this repository. This script takes your own
-    copy of Temple-Run-v1-7-0.apk, decompiles it, applies 13 source-level patches,
+    copy of Temple-Run-v1-7-0.apk, decompiles it, applies 12 source-level patches,
     rebuilds and signs it. See README.md for what each patch does and why.
 
 .PARAMETER OriginalApk
@@ -61,7 +61,7 @@ Step "Decompiling"
 if ($LASTEXITCODE -ne 0) { Fail "apktool decode failed." }
 
 # ------------------------------------------------------- 1. targetSdkVersion
-Step "Patch 1/13: targetSdkVersion 22 -> 28"
+Step "Patch 1/12: targetSdkVersion 22 -> 28"
 $yml = Join-Path $dec "apktool.yml"
 $txt = Get-Content $yml -Raw
 if ($txt -notmatch "targetSdkVersion:\s*28") {
@@ -71,7 +71,7 @@ if ($txt -notmatch "targetSdkVersion:\s*28") {
 Write-Host "  targetSdkVersion: 28"
 
 # -------------------------------------------------------------- 2..5 manifest
-Step "Patches 2-5/13: AndroidManifest.xml"
+Step "Patches 2-5/12: AndroidManifest.xml"
 $mf = Join-Path $dec "AndroidManifest.xml"
 $m = Get-Content $mf -Raw
 $orig = $m
@@ -113,7 +113,7 @@ foreach ($needle in @('org.apache.http.legacy', 'usesCleartextTraffic', 'unitypl
 }
 
 # ------------------------------------------------- 7. explicit billing intent
-Step "Patch 7/13: explicit InAppBillingService.BIND intent"
+Step "Patch 7/12: explicit InAppBillingService.BIND intent"
 $iab = Join-Path $dec "smali\com\prime31\util\IabHelper.smali"
 $lines = Get-Content $iab
 if (($lines -join "`n") -notmatch 'setPackage\(Ljava/lang/String;\)Landroid/content/Intent;') {
@@ -139,7 +139,7 @@ if (($lines -join "`n") -notmatch 'setPackage\(Ljava/lang/String;\)Landroid/cont
 Write-Host "  ok: setPackage(com.android.vending)"
 
 # ------------------------------- 9. draw under the display cutout (notch)
-Step "Patch 9/13: draw under the display cutout"
+Step "Patch 9/12: draw under the display cutout"
 $act = Join-Path $dec "smali\com\disney\troz\TempleRunOzActivity.smali"
 $lines = Get-Content $act
 if (($lines -join "`n") -notmatch 'layoutInDisplayCutoutMode') {
@@ -187,12 +187,12 @@ Write-Host "  ok: layoutInDisplayCutoutMode = SHORT_EDGES"
 # ------------------------------------------ 6, 8, 10-13: managed assemblies
 $managed = Join-Path $dec "assets\bin\Data\Managed"
 
-Step "Patch 6/13: UnityEngine.Application.persistentDataPath"
+Step "Patch 6/12: UnityEngine.Application.persistentDataPath"
 & dotnet run --project (Join-Path $PSScriptRoot "tools\patch-unityengine") -c Release -- $managed
 if ($LASTEXITCODE -ne 0) { Fail "patch-unityengine failed." }
 Move-Item (Join-Path $managed "UnityEngine_new.dll") (Join-Path $managed "UnityEngine.dll") -Force
 
-Step "Patches 8,10-13/13: Assembly-CSharp.dll (UI, HUD, Lands, banners, wallet)"
+Step "Patches 8,10-12/12: Assembly-CSharp.dll (UI, HUD, Lands, banners)"
 & dotnet run --project (Join-Path $PSScriptRoot "tools\patch-assembly-csharp") -c Release -- $managed
 if ($LASTEXITCODE -ne 0) { Fail "patch-assembly-csharp failed." }
 Move-Item (Join-Path $managed "Assembly-CSharp_new.dll") (Join-Path $managed "Assembly-CSharp.dll") -Force
