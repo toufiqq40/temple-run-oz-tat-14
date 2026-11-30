@@ -1,0 +1,16 @@
+# build output
+work/
+repotest/
+*.apk
+*.idsig
+
+# .NET build artefacts
+bin/
+obj/
+
+# third-party tools fetched by tools/download-tools.ps1
+tools/*.jar
+
+# no game binaries or extracted game data belong in this repo
+decompiled/
+assets/bin/Data/
