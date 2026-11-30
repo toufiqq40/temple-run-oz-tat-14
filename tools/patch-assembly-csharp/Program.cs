@@ -470,34 +470,6 @@ class Program
         if (!done) throw new Exception("ShowText: hidden position not found");
     }
 
-    // Give the player a fixed wallet on every profile load, by setting the balance at the
-    // end of both PlayerStats constructors (one for a fresh profile, one when loading the
-    // JSON save). The save file itself is left untouched.
-    const int GrantCoins = 999999;
-    const int GrantGems = 1000;
-
-    static void PatchCurrency(List<TypeDefinition> types)
-    {
-        var ps = types.First(t => t.Name == "PlayerStats");
-        var coinField = ps.Fields.First(f => f.Name == "coinCount");
-        var gemField = ps.Fields.First(f => f.Name == "specialCurrencyCount");
-        int patched = 0;
-        foreach (var ctor in ps.Methods.Where(m => m.IsConstructor && !m.IsStatic && m.HasBody).ToList())
-        {
-            var il = ctor.Body.GetILProcessor();
-            var ret = ctor.Body.Instructions.Last(i => i.OpCode == OpCodes.Ret);
-            il.InsertBefore(ret, il.Create(OpCodes.Ldarg_0));
-            il.InsertBefore(ret, il.Create(OpCodes.Ldc_I4, GrantCoins));
-            il.InsertBefore(ret, il.Create(OpCodes.Stfld, coinField));
-            il.InsertBefore(ret, il.Create(OpCodes.Ldarg_0));
-            il.InsertBefore(ret, il.Create(OpCodes.Ldc_I4, GrantGems));
-            il.InsertBefore(ret, il.Create(OpCodes.Stfld, gemField));
-            ctor.Body.MaxStackSize = Math.Max(ctor.Body.MaxStackSize, 2);
-            patched++;
-        }
-        Console.WriteLine("=== PlayerStats ctors patched with wallet " + GrantCoins + " coins / " + GrantGems + " gems: " + patched);
-    }
-
     static void PatchPopupLog(ModuleDefinition mod, List<TypeDefinition> types)
     {
         var unityAsm = mod.AssemblyResolver.Resolve(mod.AssemblyReferences.First(r => r.Name == "UnityEngine"));
@@ -530,7 +502,6 @@ class Program
         PatchPopup(types);
         PatchPopupWatchdog(asm.MainModule, types);
         PatchBonusButtons(types);
-        PatchCurrency(types);
 
         asm.Write(outDll);
         asm.Dispose();
